@@ -78,6 +78,12 @@ class CriticalPath(unittest.TestCase):
         self.assertEqual([s.service for s in critical_path(trace)],
                          ["root", "auth", "slow", "pay"])
 
+    def test_zero_duration_spans_do_not_extend_the_wait(self) -> None:
+        trace = [span("root", None, 0, 20), span("auth", "root", 0, 5),
+                 span("db", "root", 5, 10), span("cache", "root", 12, 12)]
+        self.assertEqual([s.service for s in critical_path(trace)],
+                         ["root", "auth", "db"])
+
     def test_recurses_into_children(self) -> None:
         trace = [span("root", None, 0, 50), span("svc", "root", 0, 45),
                  span("db", "svc", 5, 40)]

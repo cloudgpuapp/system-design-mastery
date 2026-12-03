@@ -122,7 +122,8 @@ def critical_path(trace: list[Span]) -> list[Span]:
 
 def _waited_on(span: Span, children: dict[str, list[Span]]) -> list[Span]:
     path, cursor = [span], span.end
-    while before := [c for c in children.get(span.span_id, []) if c.end <= cursor]:
+    # A zero-duration call adds no wait and cannot advance the cursor.
+    while before := [c for c in children.get(span.span_id, []) if c.start < c.end <= cursor]:
         child = max(before, key=lambda c: c.end)  # the last thing it waited for
         path += _waited_on(child, children)
         cursor = child.start  # everything after this moment is explained
