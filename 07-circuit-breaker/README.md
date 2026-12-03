@@ -16,7 +16,7 @@ Three states:
 
 - **CLOSED** (normal): calls go through. The breaker records whether each one failed over a **sliding window** of the last N calls. When the **failure rate** reaches a threshold, after at least a minimum number of calls so 1 failure out of 1 doesn't trip it, it opens.
 - **OPEN**: every call fails immediately with `CircuitOpenError`. Nothing is sent. This protects your service (no waiting) and the dependency (no load while it recovers).
-- **HALF-OPEN**: after `open_seconds`, a limited number of **trial calls** are let through. If they all succeed, the breaker closes and starts counting from scratch. If one fails, it opens again for another pause.
+- **HALF-OPEN**: after `open_seconds`, a limited number of **trial calls** are let through. If they all succeed, the breaker closes and starts counting from scratch. If one fails, it opens again for another pause. A cancelled trial counts as a failure, so the caller sees the cancellation and the breaker can probe again after the next pause.
 
 The limit on trial calls matters. If half-open let everything through, a recovering service would be flattened by the full load the moment it came back.
 

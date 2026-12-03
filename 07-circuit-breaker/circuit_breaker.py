@@ -122,7 +122,7 @@ class CircuitBreaker:
         permit = self.acquire()
         try:
             result = function()
-        except Exception:
+        except BaseException:
             self.release(permit, failed=True)
             raise  # the caller still sees the real error
         self.release(permit, failed=False)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import unittest
 
 from circuit_breaker import CircuitBreaker, CircuitOpenError, State
@@ -92,6 +93,20 @@ class CircuitBreakerTest(unittest.TestCase):
         self.assertIs(self.breaker.state, State.OPEN)
         self.clock.now = 20
         self.assertIs(self.breaker.state, State.HALF_OPEN)
+
+    def test_cancelled_trial_reopens_and_allows_later_probes(self) -> None:
+        self.trip()
+        self.clock.now = 10
+
+        def cancel() -> None:
+            raise asyncio.CancelledError
+
+        with self.assertRaises(asyncio.CancelledError):
+            self.breaker.call(cancel)
+        assert self.breaker.state is State.OPEN, self.breaker.state
+        self.clock.now = 20
+        self.succeed(2)
+        self.assertIs(self.breaker.state, State.CLOSED)
 
     def test_results_from_before_a_state_change_are_ignored(self) -> None:
         slow = self.breaker.acquire()  # a slow call started while closed
